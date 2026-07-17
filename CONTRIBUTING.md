@@ -100,7 +100,7 @@ The project uses American English. Please follow existing formatting and style c
 
 ## Development setup
 
-To build and run Wave locally, see instructions at [Building Wave Terminal](./BUILD.md).
+To build and run Wave locally, see the [build-installer skill](./.agent/skills/build-installer/SKILL.md).
 
 ## Code of Conduct
 

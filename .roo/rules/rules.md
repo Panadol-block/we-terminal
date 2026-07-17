@@ -79,6 +79,17 @@ The full API is defined in custom.d.ts as type ElectronApi.
 - The application uses Jotai for state management.
 - When working with Jotai atoms that need to be updated, define them as `PrimitiveAtom<Type>` rather than just `atom<Type>`.
 
+### Internationalization Gate
+
+- Every new or modified user-visible page, view, dialog, menu, notification, tooltip, accessibility label, or error message must use `.agent/skills/add-i18n/SKILL.md` before completion.
+- Add English keys to `frontend/app/i18n/resources/en.ts` first, then update every supported catalog (currently `frontend/app/i18n/resources/zh-cn.ts`). Use `useAppTranslation` or `getAppTranslator`; do not hardcode user-visible strings.
+- Completion requires the i18n tests, TypeScript checks, and a visual check in English and Simplified Chinese. Preserve approved brand names, commands, URLs, model names, and user-authored content.
+
+### Build and Skill Synchronization Gate
+
+- Packaging, installer, version, artifact, signing, notarization, or installation-verification work must use `.agent/skills/build-installer/SKILL.md` before completion.
+- If implementation or verification changes the documented i18n or build behavior, update the corresponding Skill and its `references/` files in the same change. Do not leave the skill instructions stale.
+
 ### Notes
 
 - **CRITICAL: Completion format MUST be: "Done: [one-line description]"**

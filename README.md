@@ -13,7 +13,7 @@
 
 <div align="center">
 
-[English](README.md) | [한국어](README.ko.md) | [繁體中文](README.zh-TW.md)
+[English](README.md) | [简体中文](README.zh-CN.md)
 
 </div>
 
@@ -93,7 +93,7 @@ Want to provide input to our future releases? Connect with us on [Discord](https
 
 ## Building from Source
 
-See [Building Wave Terminal](BUILD.md).
+See the [build-installer skill](.agent/skills/build-installer/SKILL.md) for source builds, local DMG packaging, and installation verification.
 
 ## Contributing
 
