@@ -3,6 +3,7 @@
 
 import Logo from "@/app/asset/logo.svg";
 import { Button } from "@/app/element/button";
+import { useAppTranslation } from "@/app/i18n/use-app-translation";
 import { FlexiModal } from "@/app/modals/modal";
 import { CurrentOnboardingVersion, OnboardingGradientBg } from "@/app/onboarding/onboarding-common";
 import { OnboardingFeatures } from "@/app/onboarding/onboarding-features";
@@ -24,13 +25,16 @@ type UpgradeMinorWelcomePageProps = {
 };
 
 const UpgradeMinorWelcomePage = ({ onStarClick, onAlreadyStarred, onMaybeLater }: UpgradeMinorWelcomePageProps) => {
+    const { t } = useAppTranslation();
     return (
         <div className="flex flex-col h-full">
             <header className="flex flex-col gap-2 border-b-0 p-0 mt-1 mb-4 w-full unselectable flex-shrink-0">
                 <div className="flex justify-center">
                     <Logo />
                 </div>
-                <div className="text-center text-[25px] font-normal text-foreground">Welcome to Wave v0.14!</div>
+                <div className="text-center text-[25px] font-normal text-foreground">
+                    {t("onboarding.upgradeMinor.title")}
+                </div>
             </header>
             <OverlayScrollbarsComponent
                 className="flex-1 overflow-y-auto min-h-0"
@@ -45,33 +49,24 @@ const UpgradeMinorWelcomePage = ({ onStarClick, onAlreadyStarred, onMaybeLater }
                             </div>
                             <div className="flex h-[52px] px-3 items-center rounded-lg bg-hover text-[18px]">
                                 <i className="fa-sharp fa-solid fa-shield text-sky-500" />
-                                <span className="font-bold ml-2 text-accent">Durable SSH Sessions</span>
+                                <span className="font-bold ml-2 text-accent">
+                                    {t("onboarding.upgradeMinor.durableTitle")}
+                                </span>
                             </div>
                         </div>
                         <div className="text-secondary leading-relaxed max-w-[600px] text-left">
-                            <p className="mb-4">
-                                Wave AI is your terminal assistant with full context. It can read your terminal output,
-                                analyze widgets, read and write files, and help you solve problems&nbsp;faster.
-                            </p>
-                            <p className="mb-4">
-                                <span className="font-semibold text-foreground">New in v0.13:</span> Wave AI now
-                                supports local models and bring-your-own-key! Use Ollama, LM Studio, vLLM, OpenRouter,
-                                or any OpenAI-compatible provider.
-                            </p>
-                            <p className="mb-4">
-                                <span className="font-semibold text-foreground">New in v0.14:</span> Durable SSH
-                                sessions survive network drops, laptop sleep, and restarts — all without tmux or screen.
-                            </p>
+                            <p className="mb-4">{t("onboarding.waveAi.description")}</p>
+                            <p className="mb-4">{t("onboarding.upgradeMinor.newIn013")}</p>
+                            <p className="mb-4">{t("onboarding.upgradeMinor.newIn014")}</p>
                         </div>
                     </div>
 
                     <div className="w-full max-w-[550px] border-t border-border my-2"></div>
 
                     <div className="flex flex-col items-center gap-3 text-center max-w-[550px]">
-                        <div className="text-foreground text-base">Thanks for being an early Wave adopter! ⭐</div>
+                        <div className="text-foreground text-base">{t("onboarding.upgradeMinor.thanks")}</div>
                         <div className="text-secondary text-sm text-left">
-                            A GitHub star shows your support for Wave (and open-source) and helps us reach more
-                            developers.
+                            {t("onboarding.upgradeMinor.starDescription")}
                         </div>
                     </div>
                 </div>
@@ -79,13 +74,13 @@ const UpgradeMinorWelcomePage = ({ onStarClick, onAlreadyStarred, onMaybeLater }
             <footer className="unselectable flex-shrink-0 mt-4">
                 <div className="flex flex-row items-center justify-center gap-2.5 [&>button]:!px-5 [&>button]:!py-2 [&>button]:text-sm [&>button]:!h-[37px]">
                     <Button className="outlined grey font-[600]" onClick={onAlreadyStarred}>
-                        🙏 Already Starred
+                        {t("onboarding.upgradeMinor.alreadyStarred")}
                     </Button>
                     <Button className="outlined green font-[600]" onClick={onStarClick}>
-                        ⭐ Star Now
+                        {t("onboarding.upgradeMinor.starNow")}
                     </Button>
                     <Button className="outlined grey font-[600]" onClick={onMaybeLater}>
-                        Maybe Later
+                        {t("onboarding.upgradeMinor.maybeLater")}
                     </Button>
                 </div>
             </footer>

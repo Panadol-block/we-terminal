@@ -11,6 +11,13 @@
         "app:globalhotkey": {
           "type": "string"
         },
+        "app:language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "zh-CN"
+          ]
+        },
         "app:dismissarchitecturewarning": {
           "type": "boolean"
         },

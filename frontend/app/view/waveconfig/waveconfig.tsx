@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Tooltip } from "@/app/element/tooltip";
+import type { AppTranslator } from "@/app/i18n/resources";
+import { useAppTranslation } from "@/app/i18n/use-app-translation";
 import { globalStore } from "@/app/store/jotaiStore";
 import { tryReinjectKey } from "@/app/store/keymodel";
 import { CodeEditor } from "@/app/view/codeeditor/codeeditor";
@@ -14,16 +16,54 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import type * as MonacoTypes from "monaco-editor";
 import { memo, useCallback, useEffect } from "react";
 
+function getConfigFileName(file: ConfigFile, t: AppTranslator): string {
+    switch (file.path) {
+        case "settings.json":
+            return t("settings.files.general");
+        case "connections.json":
+            return t("settings.files.connections");
+        case "widgets.json":
+            return t("settings.files.widgets");
+        case "waveai.json":
+            return t("settings.files.waveAiModes");
+        case "backgrounds.json":
+            return t("settings.files.backgrounds");
+        case "secrets":
+            return t("settings.files.secrets");
+        case "presets.json":
+            return t("settings.files.presets");
+        case "presets/ai.json":
+            return t("settings.files.aiPresets");
+        default:
+            return file.name;
+    }
+}
+
+function getConfigFileDescription(file: ConfigFile, isWindows: boolean, t: AppTranslator): string {
+    if (file.path === "connections.json") {
+        return isWindows
+            ? t("settings.files.connectionsWindowsDescription")
+            : t("settings.files.connectionsDescription");
+    }
+    if (file.path === "waveai.json") {
+        return t("settings.files.waveAiDescription");
+    }
+    return file.description;
+}
+
 interface ConfigSidebarProps {
     model: WaveConfigViewModel;
 }
 
 const ConfigSidebar = memo(({ model }: ConfigSidebarProps) => {
+    const env = useWaveEnv<WaveConfigEnv>();
+    const { t } = useAppTranslation();
     const selectedFile = useAtomValue(model.selectedFileAtom);
     const setIsMenuOpen = useSetAtom(model.isMenuOpenAtom);
     const configFiles = model.getConfigFiles();
     const deprecatedConfigFiles = model.getDeprecatedConfigFiles();
     const configErrorFiles = useAtomValue(model.configErrorFilesAtom);
+    const isWindows = env.isWindows();
 
     const handleFileSelect = (file: ConfigFile) => {
         if (selectedFile?.path === file.path) return;
@@ -35,7 +75,7 @@ const ConfigSidebar = memo(({ model }: ConfigSidebarProps) => {
     return (
         <div className="flex flex-col w-48 border-r border-border @w600:h-full @max-w600:absolute @max-w600:left-0.5 @max-w600:top-0 @max-w600:bottom-0.5 @max-w600:z-10 @max-w600:bg-background @max-w600:shadow-xl @max-w600:rounded-bl">
             <div className="flex items-center justify-between px-4 py-2 border-b border-border @w600:hidden">
-                <span className="font-semibold">Config Files</span>
+                <span className="font-semibold">{t("settings.config.configFiles")}</span>
                 <button
                     onClick={() => setIsMenuOpen(false)}
                     className="hover:bg-secondary/50 rounded p-1 cursor-pointer transition-colors"
@@ -43,27 +83,32 @@ const ConfigSidebar = memo(({ model }: ConfigSidebarProps) => {
                     ✕
                 </button>
             </div>
-            {configFiles.map((file) => (
-                <div
-                    key={file.path}
-                    onClick={() => handleFileSelect(file)}
-                    className={`px-4 py-2 border-b border-border cursor-pointer transition-colors ${
-                        selectedFile?.path === file.path ? "bg-accentbg text-primary" : "hover:bg-secondary/50"
-                    }`}
-                >
-                    <div className="flex items-center gap-1">
-                        <div className="whitespace-nowrap overflow-hidden text-ellipsis flex-1">{file.name}</div>
-                        {configErrorFiles.has(file.path) && (
-                            <i className="fa fa-solid fa-circle-exclamation text-error text-[14px] shrink-0" />
+            {configFiles.map((file) => {
+                const description = getConfigFileDescription(file, isWindows, t);
+                return (
+                    <div
+                        key={file.path}
+                        onClick={() => handleFileSelect(file)}
+                        className={`px-4 py-2 border-b border-border cursor-pointer transition-colors ${
+                            selectedFile?.path === file.path ? "bg-accentbg text-primary" : "hover:bg-secondary/50"
+                        }`}
+                    >
+                        <div className="flex items-center gap-1">
+                            <div className="whitespace-nowrap overflow-hidden text-ellipsis flex-1">
+                                {getConfigFileName(file, t)}
+                            </div>
+                            {configErrorFiles.has(file.path) && (
+                                <i className="fa fa-solid fa-circle-exclamation text-error text-[14px] shrink-0" />
+                            )}
+                        </div>
+                        {description && (
+                            <div className="text-xs text-muted mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis">
+                                {description}
+                            </div>
                         )}
                     </div>
-                    {file.description && (
-                        <div className="text-xs text-muted mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis">
-                            {file.description}
-                        </div>
-                    )}
-                </div>
-            ))}
+                );
+            })}
             {deprecatedConfigFiles.length > 0 && (
                 <>
                     {deprecatedConfigFiles.map((file) => (
@@ -75,7 +120,7 @@ const ConfigSidebar = memo(({ model }: ConfigSidebarProps) => {
                             }`}
                         >
                             <div className="flex items-center gap-2 overflow-hidden">
-                                <span className="text-secondary truncate">{file.name}</span>
+                                <span className="text-secondary truncate">{getConfigFileName(file, t)}</span>
                                 <span
                                     className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${
                                         selectedFile?.path === file.path
@@ -83,7 +128,7 @@ const ConfigSidebar = memo(({ model }: ConfigSidebarProps) => {
                                             : "text-muted-foreground/70 bg-secondary/30"
                                     }`}
                                 >
-                                    deprecated
+                                    {t("settings.config.deprecated")}
                                 </span>
                                 {configErrorFiles.has(file.path) && (
                                     <i className="fa fa-solid fa-circle-exclamation text-error text-[14px] ml-auto shrink-0" />
@@ -101,6 +146,7 @@ ConfigSidebar.displayName = "ConfigSidebar";
 
 const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigViewModel>) => {
     const env = useWaveEnv<WaveConfigEnv>();
+    const { t } = useAppTranslation();
     const selectedFile = useAtomValue(model.selectedFileAtom);
     const [fileContent, setFileContent] = useAtom(model.fileContentAtom);
     const isLoading = useAtomValue(model.isLoadingAtom);
@@ -161,7 +207,7 @@ const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigVi
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [hasChanges, isSaving, model]);
 
-    const saveTooltip = `Save (${model.saveShortcut})`;
+    const saveTooltip = t("settings.config.saveWithShortcut", { shortcut: model.saveShortcut });
 
     return (
         <div className="@container flex flex-col w-full h-full">
@@ -187,10 +233,10 @@ const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigVi
                                         <i className="fa fa-bars" />
                                     </button>
                                     <div className="text-lg font-semibold whitespace-nowrap shrink-0">
-                                        {selectedFile.name}
+                                        {getConfigFileName(selectedFile, t)}
                                     </div>
                                     {selectedFile.docsUrl && (
-                                        <Tooltip content="View documentation">
+                                        <Tooltip content={t("settings.config.viewDocumentation")}>
                                             <a
                                                 href={`${selectedFile.docsUrl}?ref=waveconfig`}
                                                 target="_blank"
@@ -210,7 +256,7 @@ const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigVi
                                         <>
                                             {hasChanges && (
                                                 <span className="text-xs text-warning pb-0.5 @max-w450:hidden">
-                                                    Unsaved changes
+                                                    {t("settings.config.unsavedChanges")}
                                                 </span>
                                             )}
                                             <Tooltip content={saveTooltip} placement="bottom" divClassName="shrink-0">
@@ -223,7 +269,7 @@ const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigVi
                                                             : "bg-accent/80 text-primary hover:bg-accent cursor-pointer"
                                                     }`}
                                                 >
-                                                    {isSaving ? "Saving..." : "Save"}
+                                                    {isSaving ? t("settings.config.saving") : t("settings.config.save")}
                                                 </button>
                                             </Tooltip>
                                         </>
@@ -245,7 +291,7 @@ const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigVi
                                                 : "bg-transparent hover:bg-hover"
                                         )}
                                     >
-                                        Visual
+                                        {t("settings.config.visual")}
                                     </button>
                                     {/* No guard needed: visual tab saves changes immediately via RPC */}
                                     <button
@@ -257,7 +303,7 @@ const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigVi
                                                 : "bg-transparent hover:bg-hover"
                                         )}
                                     >
-                                        Raw JSON
+                                        {t("settings.config.rawJson")}
                                     </button>
                                 </div>
                             )}
@@ -286,7 +332,7 @@ const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigVi
                             <div className="flex-1 min-h-0">
                                 {isLoading ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground">
-                                        Loading...
+                                        {t("common.loading")}
                                     </div>
                                 ) : selectedFile.visualComponent &&
                                   (!selectedFile.hasJsonView || activeTab === "visual") ? (
@@ -314,7 +360,7 @@ const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigVi
                 <div className="bg-error text-primary px-4 py-1 max-h-12 overflow-y-auto border-t border-error/50 shrink-0">
                     {configErrors.map((cerr, i) => (
                         <div key={i} className="text-sm">
-                            <span className="font-semibold">Config Error: </span>
+                            <span className="font-semibold">{t("settings.config.configError")} </span>
                             {cerr.file}: {cerr.err}
                         </div>
                     ))}

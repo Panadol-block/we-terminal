@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Tooltip } from "@/app/element/tooltip";
+import { useAppTranslation } from "@/app/i18n/use-app-translation";
 import { getTabBadgeAtom } from "@/app/store/badge";
 import { getTabModelByTabId } from "@/app/store/tab-model";
 import { makeORef } from "@/app/store/wos";
@@ -21,6 +22,7 @@ export type { VTabItem } from "./vtab";
 
 const VTabBarAIButton = memo(() => {
     const env = useWaveEnv<VTabBarEnv>();
+    const { t } = useAppTranslation();
     const aiPanelOpen = useAtomValue(WorkspaceLayoutModel.getInstance().panelVisibleAtom);
     const hideAiButton = useAtomValue(env.getSettingsKeyAtom("app:hideaibutton"));
 
@@ -35,7 +37,7 @@ const VTabBarAIButton = memo(() => {
 
     return (
         <Tooltip
-            content="Toggle Wave AI Panel"
+            content={t("tabs.aiPanelToggle")}
             placement="bottom"
             hideOnClick
             divClassName={`flex h-[22px] px-3.5 justify-end mb-1 items-center rounded-md mr-1 box-border cursor-pointer bg-hover hover:bg-hoverbg transition-colors text-[12px] ${aiPanelOpen ? "text-accent" : "text-secondary"}`}
@@ -50,6 +52,7 @@ VTabBarAIButton.displayName = "VTabBarAIButton";
 
 const MacOSHeader = memo(() => {
     const env = useWaveEnv<VTabBarEnv>();
+    const { t } = useAppTranslation();
     const isFullScreen = useAtomValue(env.atoms.isFullScreen);
     return (
         <>
@@ -69,7 +72,12 @@ const MacOSHeader = memo(() => {
                 style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
             >
                 <VTabBarAIButton />
-                <Tooltip content="Workspace Switcher" placement="bottom" hideOnClick divClassName="flex items-center">
+                <Tooltip
+                    content={t("tabs.workspaceSwitcher")}
+                    placement="bottom"
+                    hideOnClick
+                    divClassName="flex items-center"
+                >
                     <WorkspaceSwitcher />
                 </Tooltip>
                 <UpdateStatusBanner />
@@ -119,6 +127,7 @@ function VTabWrapper({
     onHoverChanged,
 }: VTabWrapperProps) {
     const env = useWaveEnv<VTabBarEnv>();
+    const { t } = useAppTranslation();
     const [tabData] = env.wos.useWaveObjectValue<Tab>(makeORef("tab", tabId));
     const badges = useAtomValue(getTabBadgeAtom(tabId, env));
     const renameRef = useRef<(() => void) | null>(null);
@@ -156,10 +165,10 @@ function VTabWrapper({
         (e: React.MouseEvent<HTMLDivElement>) => {
             e.preventDefault();
             e.stopPropagation();
-            const menu = buildTabContextMenu(tabId, renameRef, () => onClose(), env);
+            const menu = buildTabContextMenu(tabId, renameRef, () => onClose(), env, t);
             env.showContextMenu(menu, e);
         },
-        [tabId, onClose, env]
+        [tabId, onClose, env, t]
     );
 
     return (
@@ -186,6 +195,7 @@ function VTabWrapper({
 
 export function VTabBar({ workspace, className }: VTabBarProps) {
     const env = useWaveEnv<VTabBarEnv>();
+    const { t } = useAppTranslation();
     const activeTabId = useAtomValue(env.atoms.staticTabId);
     const reinitVersion = useAtomValue(env.atoms.reinitVersion);
     const documentHasFocus = useAtomValue(env.atoms.documentHasFocus);
@@ -318,10 +328,10 @@ export function VTabBar({ workspace, className }: VTabBarProps) {
     const handleTabBarContextMenu = useCallback(
         (e: React.MouseEvent<HTMLDivElement>) => {
             e.preventDefault();
-            const menu = buildTabBarContextMenu(env);
+            const menu = buildTabBarContextMenu(env, t);
             env.showContextMenu(menu, e);
         },
-        [env]
+        [env, t]
     );
 
     return (
@@ -425,11 +435,11 @@ export function VTabBar({ workspace, className }: VTabBarProps) {
                 onClick={() => env.electron.createTab()}
                 onMouseEnter={() => setIsNewTabHovered(true)}
                 onMouseLeave={() => setIsNewTabHovered(false)}
-                aria-label="New Tab"
+                aria-label={t("tabs.new")}
             >
                 <div className="pointer-events-none absolute inset-x-1 inset-y-[4px] rounded-sm bg-transparent transition-colors group-hover:bg-hover" />
                 <i className="fa fa-solid fa-plus" style={{ fontSize: "10px" }} />
-                <span>New Tab</span>
+                <span>{t("tabs.new")}</span>
             </button>
         </div>
     );

@@ -6,10 +6,12 @@ import { autoUpdater } from "electron-updater";
 import { readFileSync } from "fs";
 import path from "path";
 import YAML from "yaml";
+import { getAppTranslator } from "../frontend/app/i18n/main-translator";
 import { RpcApi } from "../frontend/app/store/wshclientapi";
 import { isDev } from "../frontend/util/isdev";
 import { fireAndForget } from "../frontend/util/util";
 import { setUserConfirmedQuit } from "./emain-activity";
+import { getMainAppLanguage } from "./emain-language";
 import { delay } from "./emain-util";
 import { focusedWaveWindow, getAllWaveWindows } from "./emain-window";
 import { ElectronWshClient } from "./emain-wsh";
@@ -92,9 +94,10 @@ export class Updater {
 
             // Display the update banner and create a system notification
             this.status = "ready";
+            const t = getAppTranslator(getMainAppLanguage());
             const updateNotification = new Notification({
-                title: "Wave Terminal",
-                body: "A new version of Wave Terminal is ready to install.",
+                title: t("updates.notificationTitle"),
+                body: t("updates.notificationBody"),
             });
             updateNotification.on("click", () => {
                 fireAndForget(this.promptToInstallUpdate.bind(this));
@@ -161,9 +164,10 @@ export class Updater {
 
             // If the user requested this check and we do not have an available update, let them know with a popup dialog. No need to tell them if there is an update, because we show a banner once the update is ready to install.
             if (userInput && !result.downloadPromise) {
+                const t = getAppTranslator(getMainAppLanguage());
                 const dialogOpts: Electron.MessageBoxOptions = {
                     type: "info",
-                    message: "There are currently no updates available.",
+                    message: t("updates.noUpdates"),
                 };
                 if (focusedWaveWindow) {
                     dialog.showMessageBox(focusedWaveWindow, dialogOpts);
@@ -179,12 +183,13 @@ export class Updater {
      * Prompts the user to install the downloaded application update and restarts the application
      */
     async promptToInstallUpdate() {
+        const t = getAppTranslator(getMainAppLanguage());
         const dialogOpts: Electron.MessageBoxOptions = {
             type: "info",
-            buttons: ["Restart", "Later"],
-            title: "Application Update",
+            buttons: [t("updates.restart"), t("updates.later")],
+            title: t("updates.applicationTitle"),
             message: process.platform === "win32" ? this.availableUpdateReleaseNotes : this.availableUpdateReleaseName,
-            detail: "A new version has been downloaded. Restart the application to apply the updates.",
+            detail: t("updates.downloadedDetail"),
         };
 
         const allWindows = getAllWaveWindows();

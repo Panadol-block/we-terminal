@@ -1,6 +1,9 @@
 // Copyright 2026, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { AppI18nProvider } from "@/app/i18n/react-i18n-provider";
+import type { AppTranslator } from "@/app/i18n/resources";
+import { useAppTranslation } from "@/app/i18n/use-app-translation";
 import {
     clearBadgesForBlockOnFocus,
     clearBadgesForTabOnFocus,
@@ -49,11 +52,13 @@ const App = ({ onFirstRender }: { onFirstRender: () => void }) => {
     }, []);
     return (
         <Provider store={globalStore}>
-            <WaveEnvContext.Provider value={waveEnvRef.current}>
-                <TabModelContext.Provider value={getTabModelByTabId(tabId)}>
-                    <AppInner />
-                </TabModelContext.Provider>
-            </WaveEnvContext.Provider>
+            <AppI18nProvider>
+                <WaveEnvContext.Provider value={waveEnvRef.current}>
+                    <TabModelContext.Provider value={getTabModelByTabId(tabId)}>
+                        <AppInner />
+                    </TabModelContext.Provider>
+                </WaveEnvContext.Provider>
+            </AppI18nProvider>
         </Provider>
     );
 };
@@ -101,7 +106,7 @@ async function getClipboardURL(): Promise<URL> {
     }
 }
 
-async function handleContextMenu(e: React.MouseEvent<HTMLDivElement>) {
+async function handleContextMenu(e: React.MouseEvent<HTMLDivElement>, t: AppTranslator) {
     e.preventDefault();
     const canPaste = canEnablePaste();
     const canCopy = canEnableCopy();
@@ -112,18 +117,18 @@ async function handleContextMenu(e: React.MouseEvent<HTMLDivElement>) {
     }
     const menu: ContextMenuItem[] = [];
     if (canCut) {
-        menu.push({ label: "Cut", role: "cut" });
+        menu.push({ label: t("menu.cut"), role: "cut" });
     }
     if (canCopy) {
-        menu.push({ label: "Copy", role: "copy" });
+        menu.push({ label: t("menu.copy"), role: "copy" });
     }
     if (canPaste) {
-        menu.push({ label: "Paste", role: "paste" });
+        menu.push({ label: t("menu.paste"), role: "paste" });
     }
     if (clipboardURL) {
         menu.push({ type: "separator" });
         menu.push({
-            label: "Open Clipboard URL (" + clipboardURL.hostname + ")",
+            label: t("menu.openClipboardUrl", { hostname: clipboardURL.hostname }),
             click: () => {
                 createBlock({
                     meta: {
@@ -355,6 +360,7 @@ const BadgeAutoClearing = () => {
 };
 
 const AppInner = () => {
+    const { t } = useAppTranslation();
     const prefersReducedMotion = useAtomValue(atoms.prefersReducedMotionAtom);
     const client = useAtomValue(ClientModel.getInstance().clientAtom);
     const windowData = useAtomValue(GlobalModel.getInstance().windowDataAtom);
@@ -375,7 +381,7 @@ const AppInner = () => {
                 fullscreen: isFullScreen,
                 "prefers-reduced-motion": prefersReducedMotion,
             })}
-            onContextMenu={handleContextMenu}
+            onContextMenu={(event) => handleContextMenu(event, t)}
         >
             <AppBackground />
             <MacOSFirstClickHandler />

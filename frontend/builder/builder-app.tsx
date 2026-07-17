@@ -1,6 +1,7 @@
 // Copyright 2026, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { AppI18nProvider } from "@/app/i18n/react-i18n-provider";
 import { ModalsRenderer } from "@/app/modals/modalsrenderer";
 import { globalStore } from "@/app/store/jotaiStore";
 import { WaveEnvContext } from "@/app/waveenv/waveenv";
@@ -61,7 +62,7 @@ function BuilderAppInner() {
     );
 }
 
-export function BuilderApp({ initOpts, onFirstRender }: BuilderAppProps) {
+export function BuilderApp({ onFirstRender }: BuilderAppProps) {
     const waveEnvRef = useRef(makeWaveEnvImpl());
     useEffect(() => {
         onFirstRender();
@@ -69,9 +70,11 @@ export function BuilderApp({ initOpts, onFirstRender }: BuilderAppProps) {
 
     return (
         <Provider store={globalStore}>
-            <WaveEnvContext.Provider value={waveEnvRef.current}>
-                <BuilderAppInner />
-            </WaveEnvContext.Provider>
+            <AppI18nProvider>
+                <WaveEnvContext.Provider value={waveEnvRef.current}>
+                    <BuilderAppInner />
+                </WaveEnvContext.Provider>
+            </AppI18nProvider>
         </Provider>
     );
 }

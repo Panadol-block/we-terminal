@@ -1,6 +1,7 @@
 // Copyright 2025, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { getAppTranslator } from "@/app/i18n/main-translator";
 import { RpcApi } from "@/app/store/wshclientapi";
 import * as electron from "electron";
 import { focusedBuilderWindow, getAllBuilderWindows } from "emain/emain-builder";
@@ -27,6 +28,7 @@ import {
     setWasInFg,
 } from "./emain-activity";
 import { initIpcHandlers } from "./emain-ipc";
+import { getMainAppLanguage, setMainAppLanguage } from "./emain-language";
 import { log } from "./emain-log";
 import { initMenuEventSubscriptions, makeAndSetAppMenu, makeDockTaskbar } from "./emain-menu";
 import {
@@ -275,11 +277,12 @@ electronApp.on("before-quit", (e) => {
         !process.env.WAVETERM_NOCONFIRMQUIT
     ) {
         e.preventDefault();
+        const t = getAppTranslator(getMainAppLanguage());
         const choice = electron.dialog.showMessageBoxSync(null, {
             type: "question",
-            buttons: ["Cancel", "Quit"],
-            title: "Confirm Quit",
-            message: "Are you sure you want to quit Wave Terminal?",
+            buttons: [t("dialogs.cancel"), t("dialogs.quit")],
+            title: t("dialogs.confirmQuit"),
+            message: t("dialogs.quitQuestion"),
             defaultId: 0,
             cancelId: 0,
         });
@@ -410,6 +413,7 @@ async function appMain() {
         console.log("error initializing wshrpc", e);
     }
     const fullConfig = await RpcApi.GetFullConfigCommand(ElectronWshClient);
+    setMainAppLanguage(fullConfig?.settings?.["app:language"]);
     checkIfRunningUnderARM64Translation(fullConfig);
     if (fullConfig?.settings?.["app:confirmquit"] != null) {
         confirmQuit = fullConfig.settings["app:confirmquit"];

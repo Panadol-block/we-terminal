@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { waveAIHasSelection } from "@/app/aipanel/waveai-focus-utils";
+import type { AppTranslator } from "@/app/i18n/resources";
 import { ContextMenuModel } from "@/app/store/contextmenu";
 import { isDev } from "@/app/store/global";
-import { globalStore } from "@/app/store/jotaiStore";
 import { RpcApi } from "@/app/store/wshclientapi";
 import { TabRpcClient } from "@/app/store/wshrpcutil";
 import { WaveAIModel } from "./waveai-model";
 
-export async function handleWaveAIContextMenu(e: React.MouseEvent, showCopy: boolean): Promise<void> {
+export async function handleWaveAIContextMenu(e: React.MouseEvent, showCopy: boolean, t: AppTranslator): Promise<void> {
     e.preventDefault();
     e.stopPropagation();
 
@@ -21,13 +21,14 @@ export async function handleWaveAIContextMenu(e: React.MouseEvent, showCopy: boo
         if (hasSelection) {
             menu.push({
                 role: "copy",
+                label: t("menu.copy"),
             });
             menu.push({ type: "separator" });
         }
     }
 
     menu.push({
-        label: "New Chat",
+        label: t("waveAi.actions.newChat"),
         click: () => {
             model.clearChat();
         },
@@ -121,14 +122,14 @@ export async function handleWaveAIContextMenu(e: React.MouseEvent, showCopy: boo
     }
 
     menu.push({
-        label: "Max Output Tokens",
+        label: t("waveAi.actions.maxOutputTokens"),
         submenu: maxTokensSubmenu,
     });
 
     menu.push({ type: "separator" });
 
     menu.push({
-        label: "Configure Modes",
+        label: t("waveAi.actions.configureModes"),
         click: () => {
             RpcApi.RecordTEventCommand(
                 TabRpcClient,
@@ -148,7 +149,7 @@ export async function handleWaveAIContextMenu(e: React.MouseEvent, showCopy: boo
         menu.push({ type: "separator" });
 
         menu.push({
-            label: "Hide Wave AI",
+            label: t("waveAi.actions.hide"),
             click: () => {
                 model.closeWaveAIPanel();
             },

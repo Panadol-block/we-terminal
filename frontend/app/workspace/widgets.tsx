@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Tooltip } from "@/app/element/tooltip";
+import { LanguageOptions, normalizeLanguage, type SupportedLanguage } from "@/app/i18n/config";
+import { useAppTranslation } from "@/app/i18n/use-app-translation";
 import { TabRpcClient } from "@/app/store/wshrpcutil";
 import { useWaveEnv, WaveEnv, WaveEnvSubset } from "@/app/waveenv/waveenv";
 import { shouldIncludeWidgetForWorkspace } from "@/app/workspace/widgetfilter";
+import { getWidgetDisplayLabel } from "@/app/workspace/widgetlabel";
 import { modalsModel } from "@/store/modalmodel";
 import { fireAndForget, isBlank, makeIconClass } from "@/util/util";
 import {
@@ -27,6 +30,7 @@ export type WidgetsEnv = WaveEnvSubset<{
     };
     rpc: {
         ListAllAppsCommand: WaveEnv["rpc"]["ListAllAppsCommand"];
+        SetConfigCommand: WaveEnv["rpc"]["SetConfigCommand"];
     };
     atoms: {
         fullConfigAtom: WaveEnv["atoms"]["fullConfigAtom"];
@@ -38,18 +42,24 @@ export type WidgetsEnv = WaveEnvSubset<{
     showContextMenu: WaveEnv["showContextMenu"];
 }>;
 
-function sortByDisplayOrder(wmap: { [key: string]: WidgetConfigType }): WidgetConfigType[] {
+type WidgetEntry = {
+    id: string;
+    widget: WidgetConfigType;
+};
+
+function sortByDisplayOrder(wmap: { [key: string]: WidgetConfigType }): WidgetEntry[] {
     if (wmap == null) {
         return [];
     }
-    const wlist = Object.values(wmap);
+    const wlist = Object.entries(wmap).map(([id, widget]) => ({ id, widget }));
     wlist.sort((a, b) => {
-        return (a["display:order"] ?? 0) - (b["display:order"] ?? 0);
+        return (a.widget["display:order"] ?? 0) - (b.widget["display:order"] ?? 0);
     });
     return wlist;
 }
 
 type WidgetPropsType = {
+    widgetId: string;
     widget: WidgetConfigType;
     mode: "normal" | "compact" | "supercompact";
     env: WidgetsEnv;
@@ -60,7 +70,9 @@ async function handleWidgetSelect(widget: WidgetConfigType, env: WidgetsEnv) {
     env.createBlock(blockDef, widget.magnified);
 }
 
-const Widget = memo(({ widget, mode, env }: WidgetPropsType) => {
+const Widget = memo(({ widgetId, widget, mode, env }: WidgetPropsType) => {
+    const { t } = useAppTranslation();
+    const displayLabel = getWidgetDisplayLabel(widgetId, widget, t);
     const [isTruncated, setIsTruncated] = useState(false);
     const labelRef = useRef<HTMLDivElement>(null);
 
@@ -69,13 +81,13 @@ const Widget = memo(({ widget, mode, env }: WidgetPropsType) => {
             const element = labelRef.current;
             setIsTruncated(element.scrollWidth > element.clientWidth);
         }
-    }, [mode, widget.label]);
+    }, [displayLabel, mode]);
 
     const shouldDisableTooltip = mode !== "normal" ? false : !isTruncated;
 
     return (
         <Tooltip
-            content={widget.description || widget.label}
+            content={widget.description || displayLabel}
             placement="left"
             disable={shouldDisableTooltip}
             divClassName={clsx(
@@ -88,12 +100,12 @@ const Widget = memo(({ widget, mode, env }: WidgetPropsType) => {
             <div style={{ color: widget.color }}>
                 <i className={makeIconClass(widget.icon, true, { defaultIcon: "browser" })}></i>
             </div>
-            {mode === "normal" && !isBlank(widget.label) ? (
+            {mode === "normal" && !isBlank(displayLabel) ? (
                 <div
                     ref={labelRef}
                     className="text-xxs mt-0.5 w-full px-0.5 text-center whitespace-nowrap overflow-hidden text-ellipsis"
                 >
-                    {widget.label}
+                    {displayLabel}
                 </div>
             ) : null}
         </Tooltip>
@@ -109,15 +121,16 @@ function calculateGridSize(appCount: number): number {
 }
 
 function SettingsTooltipContent({ hasConfigErrors }: { hasConfigErrors: boolean }) {
+    const { t } = useAppTranslation();
     if (!hasConfigErrors) {
-        return "Settings & Help";
+        return t("common.settingsAndHelp");
     }
     return (
         <div className="flex flex-col p-1">
-            <div className="mb-1">Settings &amp; Help</div>
+            <div className="mb-1">{t("common.settingsAndHelp")}</div>
             <div className="flex items-center gap-1 mt-0.5 text-error">
                 <i className="fa fa-solid fa-circle-exclamation"></i>
-                <span>Config Errors</span>
+                <span>{t("common.configErrors")}</span>
             </div>
         </div>
     );
@@ -134,6 +147,7 @@ const AppsFloatingWindow = memo(({ isOpen, onClose, referenceElement }: Floating
     const [apps, setApps] = useState<AppInfo[]>([]);
     const [loading, setLoading] = useState(true);
     const env = useWaveEnv<WidgetsEnv>();
+    const { t } = useAppTranslation();
 
     const { refs, floatingStyles, context } = useFloating({
         open: isOpen,
@@ -197,7 +211,7 @@ const AppsFloatingWindow = memo(({ isOpen, onClose, referenceElement }: Floating
                             <i className="fa fa-solid fa-spinner fa-spin text-2xl text-muted"></i>
                         </div>
                     ) : apps.length === 0 ? (
-                        <div className="text-muted text-sm p-4 text-center">No local apps found</div>
+                        <div className="text-muted text-sm p-4 text-center">{t("common.noLocalApps")}</div>
                     ) : (
                         <div
                             className="grid gap-3"
@@ -246,7 +260,7 @@ const AppsFloatingWindow = memo(({ isOpen, onClose, referenceElement }: Floating
                     onClick={handleOpenBuilder}
                 >
                     <i className="fa fa-solid fa-hammer"></i>
-                    Build/Edit Apps
+                    {t("common.buildEditApps")}
                 </button>
             </div>
         </FloatingPortal>
@@ -256,6 +270,9 @@ const AppsFloatingWindow = memo(({ isOpen, onClose, referenceElement }: Floating
 const SettingsFloatingWindow = memo(
     ({ isOpen, onClose, referenceElement, hasConfigErrors }: FloatingWindowPropsType) => {
         const env = useWaveEnv<WidgetsEnv>();
+        const fullConfig = useAtomValue(env.atoms.fullConfigAtom);
+        const language = normalizeLanguage(fullConfig?.settings?.["app:language"]);
+        const { t } = useAppTranslation();
         const { refs, floatingStyles, context } = useFloating({
             open: isOpen,
             onOpenChange: onClose,
@@ -270,12 +287,17 @@ const SettingsFloatingWindow = memo(
         const dismiss = useDismiss(context);
         const { getFloatingProps } = useInteractions([dismiss]);
 
+        const handleLanguageChange = (newLanguage: SupportedLanguage) => {
+            fireAndForget(() => env.rpc.SetConfigCommand(TabRpcClient, { "app:language": newLanguage }));
+        };
+
         if (!isOpen) return null;
 
         const menuItems = [
             {
+                id: "settings",
                 icon: "gear",
-                label: "Settings",
+                label: t("common.settings"),
                 hasError: hasConfigErrors,
                 onClick: () => {
                     const blockDef: BlockDef = {
@@ -288,8 +310,9 @@ const SettingsFloatingWindow = memo(
                 },
             },
             {
+                id: "tips",
                 icon: "lightbulb",
-                label: "Tips",
+                label: t("common.tips"),
                 onClick: () => {
                     const blockDef: BlockDef = {
                         meta: {
@@ -301,8 +324,9 @@ const SettingsFloatingWindow = memo(
                 },
             },
             {
+                id: "secrets",
                 icon: "lock",
-                label: "Secrets",
+                label: t("common.secrets"),
                 onClick: () => {
                     const blockDef: BlockDef = {
                         meta: {
@@ -315,16 +339,18 @@ const SettingsFloatingWindow = memo(
                 },
             },
             {
+                id: "release-notes",
                 icon: "book-open",
-                label: "Release Notes",
+                label: t("common.releaseNotes"),
                 onClick: () => {
                     modalsModel.pushModal("UpgradeOnboardingPatch", { isReleaseNotes: true });
                     onClose();
                 },
             },
             {
+                id: "help",
                 icon: "circle-question",
-                label: "Help",
+                label: t("common.help"),
                 onClick: () => {
                     const blockDef: BlockDef = {
                         meta: {
@@ -345,9 +371,9 @@ const SettingsFloatingWindow = memo(
                     {...getFloatingProps()}
                     className="bg-modalbg border border-border rounded-lg shadow-xl p-2 z-50"
                 >
-                    {menuItems.map((item, idx) => (
+                    {menuItems.map((item) => (
                         <div
-                            key={idx}
+                            key={item.id}
                             className="flex items-center gap-3 px-3 py-2 rounded hover:bg-hoverbg cursor-pointer transition-colors text-secondary hover:text-white"
                             onClick={item.onClick}
                         >
@@ -360,6 +386,26 @@ const SettingsFloatingWindow = memo(
                             )}
                         </div>
                     ))}
+                    <div className="flex items-center gap-3 px-3 py-2 mt-1 border-t border-border text-secondary">
+                        <div className="text-lg w-5 flex justify-center">
+                            <i className="fa fa-solid fa-language"></i>
+                        </div>
+                        <label htmlFor="app-language" className="text-sm whitespace-nowrap">
+                            {t("common.language")}
+                        </label>
+                        <select
+                            id="app-language"
+                            value={language}
+                            onChange={(event) => handleLanguageChange(event.target.value as SupportedLanguage)}
+                            className="ml-auto min-w-28 rounded border border-border bg-modalbg px-2 py-1 text-xs text-primary outline-none focus:border-accent cursor-pointer"
+                        >
+                            {LanguageOptions.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {t(option.labelKey)}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
             </FloatingPortal>
         );
@@ -373,6 +419,7 @@ const Widgets = memo(() => {
     const fullConfig = useAtomValue(env.atoms.fullConfigAtom);
     const hasConfigErrors = useAtomValue(env.atoms.hasConfigErrors);
     const workspaceId = useAtomValue(env.atoms.workspaceId);
+    const { t } = useAppTranslation();
     const [mode, setMode] = useState<"normal" | "compact" | "supercompact">("normal");
     const containerRef = useRef<HTMLDivElement>(null);
     const measurementRef = useRef<HTMLDivElement>(null);
@@ -438,7 +485,7 @@ const Widgets = memo(() => {
         e.preventDefault();
         const menu: ContextMenuItem[] = [
             {
-                label: "Edit widgets.json",
+                label: t("settings.menu.editWidgets"),
                 click: () => {
                     fireAndForget(async () => {
                         const blockDef: BlockDef = {
@@ -465,8 +512,8 @@ const Widgets = memo(() => {
                 {mode === "supercompact" ? (
                     <>
                         <div className="grid grid-cols-2 gap-0 w-full">
-                            {widgets?.map((data, idx) => (
-                                <Widget key={`widget-${idx}`} widget={data} mode={mode} env={env} />
+                            {widgets?.map(({ id, widget }) => (
+                                <Widget key={id} widgetId={id} widget={widget} mode={mode} env={env} />
                             ))}
                         </div>
                         <div className="flex-grow" />
@@ -477,7 +524,7 @@ const Widgets = memo(() => {
                                     className="flex flex-col justify-center items-center w-full py-1.5 pr-0.5 text-secondary text-sm overflow-hidden rounded-sm hover:bg-hoverbg hover:text-white cursor-pointer"
                                     onClick={() => setIsAppsOpen(!isAppsOpen)}
                                 >
-                                    <Tooltip content="Local WaveApps" placement="left" disable={isAppsOpen}>
+                                    <Tooltip content={t("common.localWaveApps")} placement="left" disable={isAppsOpen}>
                                         <div>
                                             <i className={makeIconClass("cube", true)}></i>
                                         </div>
@@ -506,8 +553,8 @@ const Widgets = memo(() => {
                     </>
                 ) : (
                     <>
-                        {widgets?.map((data, idx) => (
-                            <Widget key={`widget-${idx}`} widget={data} mode={mode} env={env} />
+                        {widgets?.map(({ id, widget }) => (
+                            <Widget key={id} widgetId={id} widget={widget} mode={mode} env={env} />
                         ))}
                         <div className="flex-grow" />
                         {env.isDev() || featureWaveAppBuilder ? (
@@ -516,14 +563,14 @@ const Widgets = memo(() => {
                                 className="flex flex-col justify-center items-center w-full py-1.5 pr-0.5 text-secondary text-lg overflow-hidden rounded-sm hover:bg-hoverbg hover:text-white cursor-pointer"
                                 onClick={() => setIsAppsOpen(!isAppsOpen)}
                             >
-                                <Tooltip content="Local WaveApps" placement="left" disable={isAppsOpen}>
+                                <Tooltip content={t("common.localWaveApps")} placement="left" disable={isAppsOpen}>
                                     <div className="flex flex-col items-center w-full">
                                         <div>
                                             <i className={makeIconClass("cube", true)}></i>
                                         </div>
                                         {mode === "normal" && (
                                             <div className="text-xxs mt-0.5 w-full px-0.5 text-center whitespace-nowrap overflow-hidden text-ellipsis">
-                                                apps
+                                                {t("common.apps")}
                                             </div>
                                         )}
                                     </div>
@@ -551,7 +598,7 @@ const Widgets = memo(() => {
                                     </div>
                                     {mode === "normal" && (
                                         <div className="text-xxs mt-0.5 w-full px-0.5 text-center whitespace-nowrap overflow-hidden text-ellipsis">
-                                            settings
+                                            {t("common.settings")}
                                         </div>
                                     )}
                                 </div>
@@ -562,7 +609,7 @@ const Widgets = memo(() => {
                 {env.isDev() ? (
                     <div
                         className="flex justify-center items-center w-full py-1 text-accent text-[30px]"
-                        title="Running Wave Dev Build"
+                        title={t("common.runningDevBuild")}
                     >
                         <i className="fa fa-brands fa-dev fa-fw" />
                     </div>
@@ -588,28 +635,28 @@ const Widgets = memo(() => {
                 ref={measurementRef}
                 className="flex flex-col w-12 py-1 -ml-1 select-none absolute -z-10 opacity-0 pointer-events-none"
             >
-                {widgets?.map((data, idx) => (
-                    <Widget key={`measurement-widget-${idx}`} widget={data} mode="normal" env={env} />
+                {widgets?.map(({ id, widget }) => (
+                    <Widget key={`measurement-${id}`} widgetId={id} widget={widget} mode="normal" env={env} />
                 ))}
                 <div className="flex-grow" />
                 <div className="flex flex-col justify-center items-center w-full py-1.5 pr-0.5 text-lg">
                     <div>
                         <i className={makeIconClass("gear", true)}></i>
                     </div>
-                    <div className="text-xxs mt-0.5 w-full px-0.5 text-center">settings</div>
+                    <div className="text-xxs mt-0.5 w-full px-0.5 text-center">{t("common.settings")}</div>
                 </div>
                 {env.isDev() ? (
                     <div className="flex flex-col justify-center items-center w-full py-1.5 pr-0.5 text-lg">
                         <div>
                             <i className={makeIconClass("cube", true)}></i>
                         </div>
-                        <div className="text-xxs mt-0.5 w-full px-0.5 text-center">apps</div>
+                        <div className="text-xxs mt-0.5 w-full px-0.5 text-center">{t("common.apps")}</div>
                     </div>
                 ) : null}
                 {env.isDev() ? (
                     <div
                         className="flex justify-center items-center w-full py-1 text-accent text-[30px]"
-                        title="Running Wave Dev Build"
+                        title={t("common.runningDevBuild")}
                     >
                         <i className="fa fa-brands fa-dev fa-fw" />
                     </div>

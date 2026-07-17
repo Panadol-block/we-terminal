@@ -1,11 +1,20 @@
 // Copyright 2026, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { getAppTranslator } from "@/app/i18n/main-translator";
 import { ClientService, ObjectService, WindowService, WorkspaceService } from "@/app/store/services";
 import { waveEventSubscribeSingle } from "@/app/store/wps";
 import { RpcApi } from "@/app/store/wshclientapi";
 import { fireAndForget } from "@/util/util";
-import { BaseWindow, BaseWindowConstructorOptions, dialog, globalShortcut, ipcMain, screen, webContents } from "electron";
+import {
+    BaseWindow,
+    BaseWindowConstructorOptions,
+    dialog,
+    globalShortcut,
+    ipcMain,
+    screen,
+    webContents,
+} from "electron";
 import { globalEvents } from "emain/emain-events";
 import path from "path";
 import { debounce } from "throttle-debounce";
@@ -24,6 +33,16 @@ import { ElectronWshClient } from "./emain-wsh";
 import { updater } from "./updater";
 
 const DevInitTimeoutMs = 5000;
+
+async function getCurrentAppTranslator() {
+    try {
+        const fullConfig = await RpcApi.GetFullConfigCommand(ElectronWshClient);
+        return getAppTranslator(fullConfig?.settings?.["app:language"]);
+    } catch (error) {
+        console.warn("unable to load application language, using default", error);
+        return getAppTranslator(null);
+    }
+}
 
 export type WindowOpts = {
     unamePlatform: NodeJS.Platform;
@@ -308,16 +327,16 @@ export class WaveBrowserWindow extends BaseWindow {
             fireAndForget(async () => {
                 const numWindows = waveWindowMap.size;
                 const fullConfig = await RpcApi.GetFullConfigCommand(ElectronWshClient);
+                const t = getAppTranslator(fullConfig?.settings?.["app:language"]);
                 if (numWindows > 1 || !fullConfig.settings["window:savelastwindow"]) {
                     if (fullConfig.settings["window:confirmclose"]) {
                         const workspace = await WorkspaceService.GetWorkspace(this.workspaceId);
                         if (isNonEmptyUnsavedWorkspace(workspace)) {
                             const choice = dialog.showMessageBoxSync(this, {
                                 type: "question",
-                                buttons: ["Cancel", "Close Window"],
-                                title: "Confirm",
-                                message:
-                                    "Window has unsaved tabs, closing window will delete existing tabs.\n\nContinue?",
+                                buttons: [t("dialogs.cancel"), t("dialogs.closeWindow")],
+                                title: t("dialogs.confirm"),
+                                message: t("dialogs.unsavedWindowQuestion"),
                             });
                             if (choice === 0) {
                                 return;
@@ -771,13 +790,14 @@ ipcMain.handle("close-tab", async (event, workspaceId: string, tabId: string, co
         return false;
     }
     if (confirmClose) {
+        const t = await getCurrentAppTranslator();
         const choice = dialog.showMessageBoxSync(ww, {
             type: "question",
             defaultId: 1, // Enter activates "Close Tab"
             cancelId: 0, // Esc activates "Cancel"
-            buttons: ["Cancel", "Close Tab"],
-            title: "Confirm",
-            message: "Are you sure you want to close this tab?",
+            buttons: [t("dialogs.cancel"), t("dialogs.closeTab")],
+            title: t("dialogs.confirm"),
+            message: t("dialogs.closeTabQuestion"),
         });
         if (choice === 0) {
             return false;
@@ -819,15 +839,15 @@ ipcMain.on("delete-workspace", (event, workspaceId) => {
         const ww = getWaveWindowByWebContentsId(event.sender.id);
         console.log("delete-workspace", workspaceId, ww?.waveWindowId);
 
-        const workspaceList = await WorkspaceService.ListWorkspaces();
+        const [workspaceList, t] = await Promise.all([WorkspaceService.ListWorkspaces(), getCurrentAppTranslator()]);
 
         const _workspaceHasWindow = !!workspaceList.find((wse) => wse.workspaceid === workspaceId)?.windowid;
 
         const choice = dialog.showMessageBoxSync(this, {
             type: "question",
-            buttons: ["Cancel", "Delete Workspace"],
-            title: "Confirm",
-            message: `Deleting workspace will also delete its contents.\n\nContinue?`,
+            buttons: [t("dialogs.cancel"), t("dialogs.deleteWorkspace")],
+            title: t("dialogs.confirm"),
+            message: t("dialogs.deleteWorkspaceQuestion"),
         });
         if (choice === 0) {
             console.log("user cancelled workspace delete", workspaceId, ww?.waveWindowId);

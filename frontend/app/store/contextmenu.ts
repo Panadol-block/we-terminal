@@ -1,6 +1,9 @@
 // Copyright 2025, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { translateContextMenuItems } from "@/app/i18n/context-menu";
+import { getAppTranslator } from "@/app/i18n/main-translator";
+import { AppI18n } from "@/app/i18n/react-i18n";
 import { atoms, getApi, globalStore } from "./global";
 
 type ShowContextMenuOpts = {
@@ -42,7 +45,11 @@ class ContextMenuModel {
 
     _convertAndRegisterMenu(menu: ContextMenuItem[]): ElectronContextMenuItem[] {
         const electronMenuItems: ElectronContextMenuItem[] = [];
-        for (const item of menu) {
+        const translatedMenu = translateContextMenuItems(
+            menu,
+            getAppTranslator(AppI18n.resolvedLanguage ?? AppI18n.language)
+        );
+        for (const item of translatedMenu) {
             const electronItem: ElectronContextMenuItem = {
                 role: item.role,
                 type: item.type,
@@ -73,16 +80,16 @@ class ContextMenuModel {
         this.handlers.clear();
         this.activeOpts = opts;
         const electronMenuItems = this._convertAndRegisterMenu(menu);
-        
+
         const workspaceId = globalStore.get(atoms.workspaceId);
         let oid: string;
-        
+
         if (workspaceId != null) {
             oid = workspaceId;
         } else {
             oid = globalStore.get(atoms.builderId);
         }
-        
+
         getApi().showContextMenu(oid, electronMenuItems);
     }
 }
