@@ -38,6 +38,9 @@ describe("application i18n", () => {
         expect(getAppTranslator("zh-CN")("quickTips.keybindings.tabSwitching", { modifier: "Cmd" })).toBe(
             "标签页切换（Cmd）"
         );
+        expect(getAppTranslator("zh-CN")("terminal.linkHint", { modifier: "Cmd" })).toBe(
+            "按住 Cmd 点击以打开链接"
+        );
     });
 
     test("uses English for an unsupported persisted locale", () => {

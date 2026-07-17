@@ -52,7 +52,7 @@ export const AIPanelHeader = memo(() => {
                         >
                             <span
                                 className={`absolute inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                    widgetAccess ? "translate-x-8" : "translate-x-1"
+                                    widgetAccess ? "translate-x-9" : "translate-x-1"
                                 }`}
                             />
                             <span

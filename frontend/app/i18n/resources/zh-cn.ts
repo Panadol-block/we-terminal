@@ -32,6 +32,9 @@ export const SimplifiedChineseTranslation = {
         terminal: "终端",
         web: "网页",
     },
+    terminal: {
+        linkHint: "按住 {{modifier}} 点击以打开链接",
+    },
     views: {
         help: "帮助",
         preview: "预览",

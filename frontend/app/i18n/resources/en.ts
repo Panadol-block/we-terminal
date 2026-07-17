@@ -30,6 +30,9 @@ export const EnglishTranslation = {
         terminal: "Terminal",
         web: "Web",
     },
+    terminal: {
+        linkHint: "{{modifier}}-click to open link",
+    },
     views: {
         help: "Help",
         preview: "Preview",
